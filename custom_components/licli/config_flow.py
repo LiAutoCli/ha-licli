@@ -48,7 +48,20 @@ STEP_LOCAL_REAUTH = "local_reauth"
 STEP_LOCAL_TOKEN = "local_token"
 STEP_RECONFIGURE_LOCAL = "reconfigure_local"
 STEP_RECONFIGURE_HTTP = "reconfigure_http"
+STEP_REAUTH_CONFIRM = "reauth_confirm"
+STEP_REAUTH_HTTP = "reauth_http"
 STEP_OPTIONS_INIT = "init"
+
+
+def _reuse_error(err: Exception) -> str:
+    """Map a licli failure during credential validation to an error key."""
+    if getattr(err, "code", None) == "cred_expired":
+        return "credentials_expired"
+    if "credential expired" in str(err).lower():
+        return "credentials_expired"
+    if "licen" in str(err).lower():
+        return "invalid_code"
+    return "cannot_reuse"
 
 
 class LicliConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -66,6 +79,7 @@ class LicliConfigFlow(ConfigFlow, domain=DOMAIN):
         self._auth_url: str | None = None
         self._form_error: str | None = None
         self._reconfigure_entry: ConfigEntry | None = None
+        self._reauth_entry: ConfigEntry | None = None
 
     # ------------------------------------------------------------------
     # Initial setup
@@ -192,9 +206,7 @@ class LicliConfigFlow(ConfigFlow, domain=DOMAIN):
                 )
         except LicliError as err:
             _LOGGER.error("Reuse validation failed: %s", err)
-            self._form_error = (
-                "invalid_code" if "licen" in str(err).lower() else "cannot_reuse"
-            )
+            self._form_error = _reuse_error(err)
         except Exception as err:  # noqa: BLE001
             _LOGGER.error("Reuse validation failed: %s", err)
             self._form_error = "cannot_reuse"
@@ -296,9 +308,7 @@ class LicliConfigFlow(ConfigFlow, domain=DOMAIN):
                         )
                 except LicliError as err:
                     _LOGGER.error("Reconfigure validation failed: %s", err)
-                    errors["base"] = (
-                        "invalid_code" if "licen" in str(err).lower() else "cannot_reuse"
-                    )
+                    errors["base"] = _reuse_error(err)
                 except Exception as err:  # noqa: BLE001
                     _LOGGER.error("Reconfigure validation failed: %s", err)
                     errors["base"] = "cannot_reuse"
@@ -348,6 +358,99 @@ class LicliConfigFlow(ConfigFlow, domain=DOMAIN):
                 }
             ),
             errors=errors,
+        )
+
+    # ------------------------------------------------------------------
+    # Reauth (triggered by ConfigEntryAuthFailed, e.g. expired credential)
+    # ------------------------------------------------------------------
+
+    async def async_step_reauth(
+        self, entry_data: dict[str, Any]
+    ) -> ConfigFlowResult:
+        """Start re-authorization for an entry whose credential expired."""
+        entry = self._get_reauth_entry()
+        self._reauth_entry = entry
+        self._mode = entry.data.get(CONF_MODE, MODE_LOCAL)
+        self._code = entry.data.get(CONF_ACTIVATION_CODE, "")
+        self._host = entry.data.get(CONF_HOST, self._host)
+        self._token = entry.data.get(CONF_TOKEN, "")
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Local: log in again; HTTP: update server address/token."""
+        errors: dict[str, str] = {}
+        entry = self._reauth_entry
+        assert entry is not None
+
+        if self._mode == MODE_HTTP:
+            if user_input is not None:
+                host = user_input.get(CONF_HOST, self._host)
+                token = user_input.get(CONF_TOKEN, "")
+                try:
+                    client = LicliClient(
+                        self.hass,
+                        {CONF_MODE: MODE_HTTP, CONF_HOST: host, CONF_TOKEN: token},
+                    )
+                    vehicles = await client.vehicles()
+                    if not vehicles:
+                        errors["base"] = "no_vehicles"
+                    else:
+                        return self.async_update_reload_and_abort(
+                            entry,
+                            data_updates={CONF_HOST: host, CONF_TOKEN: token},
+                            reason="reauth_successful",
+                        )
+                except LicliError as err:
+                    _LOGGER.error("HTTP reauth validation failed: %s", err)
+                    errors["base"] = _reuse_error(err)
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.error("HTTP reauth validation failed: %s", err)
+                    errors["base"] = "cannot_connect"
+
+            return self.async_show_form(
+                step_id=STEP_REAUTH_HTTP,
+                data_schema=vol.Schema(
+                    {
+                        vol.Required(CONF_HOST, default=self._host): str,
+                        vol.Optional(CONF_TOKEN, default=self._token): str,
+                    }
+                ),
+                errors=errors,
+            )
+
+        if user_input is not None:
+            try:
+                if self._login_session is None:
+                    raise LicliError("session expired")
+                await self._login_session.async_submit(
+                    user_input.get("token_json", "")
+                )
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.error("Reauth token submit failed: %s", err)
+                errors["base"] = "token_invalid"
+                # The login process has exited; start a fresh session below.
+                self._login_session = None
+            else:
+                return self.async_update_reload_and_abort(
+                    entry, reason="reauth_successful"
+                )
+
+        if self._login_session is None:
+            self._login_session = LicliLoginSession(self.hass, self._code or None)
+            try:
+                self._auth_url = await self._login_session.async_start()
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.error("Reauth login start failed: %s", err)
+                self._login_session = None
+                return self.async_abort(reason="login_start_failed")
+
+        return self.async_show_form(
+            step_id=STEP_REAUTH_CONFIRM,
+            data_schema=vol.Schema({vol.Required("token_json"): str}),
+            errors=errors,
+            description_placeholders={"auth_url": self._auth_url or ""},
         )
 
     @staticmethod

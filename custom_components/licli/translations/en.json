@@ -174,6 +174,21 @@
           "host": "Server address",
           "token": "Token"
         }
+      },
+      "reauth_confirm": {
+        "title": "Re-authorize",
+        "description": "Your Li Auto login credential has expired. Open the following URL, log in with your Li Auto account, then paste the token JSON from the browser dev tools:\n\n{auth_url}",
+        "data": {
+          "token_json": "Token JSON"
+        }
+      },
+      "reauth_http": {
+        "title": "Re-authorize: HTTP server",
+        "description": "The licli server rejected the credential. Update the server address or token, and re-authorize the licli server if its own login has expired.",
+        "data": {
+          "host": "Server address",
+          "token": "Token"
+        }
       }
     },
     "error": {
@@ -182,12 +197,15 @@
       "cannot_connect": "Cannot connect to the licli server",
       "no_vehicles": "No vehicles found",
       "cannot_reuse": "Could not reuse existing config",
+      "credentials_expired": "Login credential expired, please re-authorize the integration",
       "no_vehicles_reuse": "No vehicles with existing config",
       "login_start_failed": "Failed to start login",
       "token_invalid": "Invalid token"
     },
     "abort": {
-      "reconfigure_successful": "Reconfiguration successful"
+      "reconfigure_successful": "Reconfiguration successful",
+      "reauth_successful": "Re-authorization successful",
+      "login_start_failed": "Failed to start login, please try again"
     }
   },
   "options": {

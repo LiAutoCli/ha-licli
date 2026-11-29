@@ -53,6 +53,8 @@ Configuration:
 
 Running `licli` requires a valid activation code, bound to a VIN. To get a code, message the Telegram bot [@licli_bot](https://t.me/licli_bot).
 
+Login credentials are refreshed automatically. If the refresh is rejected, Home Assistant flags the integration for re-authentication; open the integration entry and follow the prompt to log in again.
+
 ## Entities
 
 Entity IDs follow `sensor.{vin_prefix}_{vin_suffix}_{slug}`, for example

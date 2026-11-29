@@ -121,7 +121,11 @@ class LicliClient:
                 data = await resp.json()
                 if not data.get("ok"):
                     error = data.get("error", {})
-                    raise LicliError(error.get("message", "Unknown error"))
+                    raise LicliError(
+                        error.get("message", "Unknown error"),
+                        code=error.get("code"),
+                        retryable=error.get("retryable"),
+                    )
                 return _normalize(data)
 
     async def _cli_request(self, args: list[str]) -> dict[str, Any]:
