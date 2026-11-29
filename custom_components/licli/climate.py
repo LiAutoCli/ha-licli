@@ -56,7 +56,7 @@ class LicliClimate(CoordinatorEntity[LicliDataUpdateCoordinator], ClimateEntity)
     _attr_target_temperature_step = 0.5
     _attr_min_temp = 16.0
     _attr_max_temp = 32.0
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT_COOL]
 
     def __init__(
@@ -86,12 +86,7 @@ class LicliClimate(CoordinatorEntity[LicliDataUpdateCoordinator], ClimateEntity)
         return HVACMode.HEAT_COOL if ac != "off" else HVACMode.OFF
 
     @property
-    def current_temperature(self) -> float | None:
-        """Return current temperature."""
-        return None
-
-    @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """Return target temperature."""
         status = self.coordinator.data.get(self._vin, {}).get("status", {})
         return status.get("acTemp")
