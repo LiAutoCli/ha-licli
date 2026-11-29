@@ -168,7 +168,8 @@
         "description": "Reuse existing credentials in .storage/licli, or re-authorize.",
         "menu_options": {
           "local_reuse": "Reuse existing config",
-          "local_reauth": "Re-authorize"
+          "local_reauth": "Re-authorize (browser)",
+          "local_sms": "SMS verification code"
         }
       },
       "local_reauth": {
@@ -183,6 +184,27 @@
         "description": "Paste the token JSON returned after login.",
         "data": {
           "token_json": "Token JSON"
+        }
+      },
+      "sms_phone": {
+        "title": "SMS login",
+        "description": "Enter the phone number bound to your Li Auto account (E.164 with country code, or an 11-digit mainland number).",
+        "data": {
+          "phone": "Phone number"
+        }
+      },
+      "sms_captcha": {
+        "title": "Complete verification",
+        "description": "Open the verification page and finish the slider/click check:\n\n{captcha_url}\n\nIf that link does not open, append {captcha_path} to the address you use for Home Assistant. When the SMS arrives, enter the code below.",
+        "data": {
+          "code": "SMS code"
+        }
+      },
+      "sms_code": {
+        "title": "SMS code",
+        "description": "Enter the verification code sent to your phone.",
+        "data": {
+          "code": "SMS code"
         }
       },
       "reconfigure_local": {
@@ -200,11 +222,12 @@
           "token": "Token"
         }
       },
-      "reauth_confirm": {
+      "reauth_local": {
         "title": "Re-authorize",
-        "description": "Your Li Auto login credential has expired. Open the following URL, log in with your Li Auto account, then paste the token JSON from the browser dev tools:\n\n{auth_url}",
-        "data": {
-          "token_json": "Token JSON"
+        "description": "Log in again with an SMS verification code, or use the browser flow and paste the token JSON.",
+        "menu_options": {
+          "local_sms": "SMS verification code",
+          "local_reauth": "Browser login (paste Token JSON)"
         }
       },
       "reauth_http": {
@@ -213,6 +236,28 @@
         "data": {
           "host": "Server address",
           "token": "Token"
+        }
+      },
+      "reauth_http_action": {
+        "title": "Re-authorize: HTTP server",
+        "description": "Update the server address/token, or log in on the licli server with an SMS code.",
+        "menu_options": {
+          "reauth_http": "Update address / token",
+          "http_sms": "SMS verification code"
+        }
+      },
+      "http_sms": {
+        "title": "SMS login (licli serve)",
+        "description": "Enter the phone number bound to the Li Auto account. The licli server must run with control enabled.",
+        "data": {
+          "phone": "Phone number"
+        }
+      },
+      "http_sms_code": {
+        "title": "SMS code",
+        "description": "If the server requires a CAPTCHA, open:\n\n{captcha_url}\n\nThen enter the SMS code.",
+        "data": {
+          "code": "SMS code"
         }
       }
     },
@@ -225,6 +270,9 @@
       "credentials_expired": "Login credential expired, please re-authorize the integration",
       "no_vehicles_reuse": "No vehicles with existing config",
       "login_start_failed": "Failed to start login",
+      "phone_required": "Phone number is required",
+      "invalid_sms_code": "Invalid SMS code, please try again",
+      "sms_failed": "SMS login failed, please try again",
       "token_invalid": "Invalid token"
     },
     "abort": {

@@ -168,7 +168,8 @@
         "description": "使用 .storage/licli 中的现有凭据，或重新授权。",
         "menu_options": {
           "local_reuse": "复用已有配置",
-          "local_reauth": "重新授权"
+          "local_reauth": "浏览器授权（粘贴 Token）",
+          "local_sms": "短信验证码登录"
         }
       },
       "local_reauth": {
@@ -183,6 +184,27 @@
         "description": "粘贴登录后返回的 Token JSON。",
         "data": {
           "token_json": "Token JSON"
+        }
+      },
+      "sms_phone": {
+        "title": "短信登录",
+        "description": "输入理想汽车账号绑定的手机号（含国家区号，或 11 位手机号）。",
+        "data": {
+          "phone": "手机号"
+        }
+      },
+      "sms_captcha": {
+        "title": "完成安全验证",
+        "description": "打开下面的验证页面完成滑块/点选验证：\n\n{captcha_url}\n\n如果链接打不开，把 {captcha_path} 拼到你平时访问 Home Assistant 的地址后面。收到短信后，在下方输入验证码。",
+        "data": {
+          "code": "短信验证码"
+        }
+      },
+      "sms_code": {
+        "title": "短信验证码",
+        "description": "输入手机收到的验证码。",
+        "data": {
+          "code": "短信验证码"
         }
       },
       "reconfigure_local": {
@@ -200,11 +222,12 @@
           "token": "令牌"
         }
       },
-      "reauth_confirm": {
+      "reauth_local": {
         "title": "重新授权",
-        "description": "理想汽车登录凭据已过期。打开以下 URL 用理想账号登录，然后把浏览器 F12 中的 Token JSON 粘贴到下面：\n\n{auth_url}",
-        "data": {
-          "token_json": "Token JSON"
+        "description": "用短信验证码重新登录，或走浏览器流程粘贴 Token JSON。",
+        "menu_options": {
+          "local_sms": "短信验证码登录",
+          "local_reauth": "浏览器授权（粘贴 Token）"
         }
       },
       "reauth_http": {
@@ -213,6 +236,28 @@
         "data": {
           "host": "服务器地址",
           "token": "令牌"
+        }
+      },
+      "reauth_http_action": {
+        "title": "重新授权：HTTP 服务器",
+        "description": "更新服务器地址/令牌，或在 licli 服务器上通过短信验证码登录。",
+        "menu_options": {
+          "reauth_http": "更新地址 / 令牌",
+          "http_sms": "短信验证码登录"
+        }
+      },
+      "http_sms": {
+        "title": "短信登录（licli serve）",
+        "description": "输入理想汽车账号绑定的手机号。licli 服务器需开启控制权限。",
+        "data": {
+          "phone": "手机号"
+        }
+      },
+      "http_sms_code": {
+        "title": "短信验证码",
+        "description": "如果服务器要求安全验证，先打开：\n\n{captcha_url}\n\n然后输入短信验证码。",
+        "data": {
+          "code": "短信验证码"
         }
       }
     },
@@ -225,6 +270,9 @@
       "credentials_expired": "登录凭据已过期，请重新授权",
       "no_vehicles_reuse": "现有配置下未找到车辆",
       "login_start_failed": "无法启动登录",
+      "phone_required": "请填写手机号",
+      "invalid_sms_code": "验证码无效，请重试",
+      "sms_failed": "短信登录失败，请重试",
       "token_invalid": "Token 无效"
     },
     "abort": {

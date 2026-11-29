@@ -205,6 +205,24 @@ class LicliClient:
             data = await self._cli_request(["status", vin])
         return data
 
+    async def sms_start(self, phone: str) -> dict[str, Any]:
+        """Start an SMS login session on a licli serve instance."""
+        if self._mode != MODE_HTTP:
+            raise LicliError("SMS login requires the HTTP mode")
+        return await self._http_request(
+            "POST", "/login/sms/start", {"phone": phone}
+        )
+
+    async def sms_verify(self, session_id: str, code: str) -> dict[str, Any]:
+        """Submit the SMS code to a licli serve instance."""
+        if self._mode != MODE_HTTP:
+            raise LicliError("SMS login requires the HTTP mode")
+        return await self._http_request(
+            "POST",
+            "/login/sms/verify",
+            {"session_id": session_id, "code": code},
+        )
+
     async def tire(self, vin: str) -> dict[str, Any]:
         """Get tyre pressures/temperatures (requires liauto>=0.1.1b3).
 
@@ -296,6 +314,126 @@ async def async_activate(hass: HomeAssistant, code: str) -> dict[str, Any]:
     return await client._cli_request(["activate"])
 
 
+class LicliSmsLoginSession:
+    """Drive `liauto login --phone <number> --json` across config-flow steps.
+
+    The CLI emits progress as JSONL on stderr (``captcha_required`` with the
+    public tunnel URL, ``sms_code_sent``, ``waiting_for_code``,
+    ``invalid_code``) and the final result on stdout, so a flow can show the
+    CAPTCHA link and forward the SMS code without a terminal.
+    """
+
+    def __init__(self, hass: HomeAssistant, code: str | None) -> None:
+        """Initialize the session."""
+        self._hass = hass
+        self._code = code or None
+        self._proc: asyncio.subprocess.Process | None = None
+
+    async def async_start(self, phone: str) -> dict[str, Any]:
+        """Start SMS login and return the first state.
+
+        Returns ``{"status": "captcha_required", ...}`` or
+        ``{"status": "code_sent"}``; ``{"status": "completed"}`` when the
+        upstream flow finished during CAPTCHA verification.
+        """
+        client = LicliClient(
+            self._hass,
+            {CONF_MODE: MODE_LOCAL, CONF_ACTIVATION_CODE: self._code},
+        )
+        self._proc = await asyncio.create_subprocess_exec(
+            sys.executable,
+            "-m",
+            "liauto",
+            "login",
+            "--phone",
+            phone,
+            "--no-tunnel",
+            "--json",
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+            env=client._base_env(),
+        )
+
+        while True:
+            event = await self._read_event()
+            if event is None:
+                result = await self._read_result()
+                if result.get("ok"):
+                    return {"status": "completed"}
+                raise LicliError(_result_message(result))
+
+            name = event.get("result")
+            if name == "captcha_required":
+                return {
+                    "status": "captcha_required",
+                    "captcha_url": event.get("captcha_url"),
+                    "local_url": event.get("local_url"),
+                    "tunnel_url": event.get("tunnel_url"),
+                    "ssh_tunnel_hint": event.get("ssh_tunnel_hint"),
+                }
+            if name in ("sms_code_sent", "waiting_for_code"):
+                return {"status": "code_sent", "retry_after": event.get("retry_after")}
+
+    async def async_submit(self, code: str) -> dict[str, Any]:
+        """Submit an SMS code; raise on an invalid or expired code."""
+        if self._proc is None or self._proc.stdin is None:
+            raise LicliError("login session not started")
+        try:
+            self._proc.stdin.write((code.strip() + "\n").encode())
+            await self._proc.stdin.drain()
+        except (BrokenPipeError, ConnectionResetError) as err:
+            raise LicliError("login session expired") from err
+
+        while True:
+            event = await self._read_event()
+            if event is None:
+                result = await self._read_result()
+                if result.get("ok"):
+                    return result
+                raise LicliError(_result_message(result))
+            if event.get("result") == "invalid_code":
+                raise LicliError("invalid SMS code", code="invalid_code")
+
+    async def _read_event(self) -> dict[str, Any] | None:
+        """Read one JSONL progress event; None when the process exited."""
+        if self._proc is None or self._proc.stderr is None:
+            return None
+        try:
+            line = await asyncio.wait_for(self._proc.stderr.readline(), 120)
+        except asyncio.TimeoutError as err:
+            raise LicliError("timed out waiting for the login process") from err
+        if not line:
+            return None
+        try:
+            return json.loads(line)
+        except json.JSONDecodeError:
+            return {}
+
+    async def _read_result(self) -> dict[str, Any]:
+        """Read and parse the final stdout envelope."""
+        if self._proc is None or self._proc.stdout is None:
+            return {}
+        out = (await self._proc.stdout.read()).decode().strip()
+        for line in reversed(out.splitlines()):
+            try:
+                return json.loads(line)
+            except json.JSONDecodeError:
+                continue
+        return {}
+
+    def close(self) -> None:
+        """Kill a session that is still running."""
+        if self._proc is not None and self._proc.returncode is None:
+            self._proc.kill()
+
+
+def _result_message(result: dict[str, Any]) -> str:
+    """Return the error message from a final CLI envelope."""
+    error = result.get("error") or {}
+    return error.get("message") or "login failed"
+
+
 class LicliLoginSession:
     """Interactive `liauto login` session kept alive across config-flow steps."""
 
@@ -312,6 +450,7 @@ class LicliLoginSession:
             "-m",
             "liauto",
             "login",
+            "--url",
             "--json",
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,

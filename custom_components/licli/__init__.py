@@ -12,6 +12,7 @@ from homeassistant.helpers import device_registry as dr
 from .const import DOMAIN, COORDINATOR, CLIENT
 from .coordinator import LicliDataUpdateCoordinator
 from .client import LicliClient
+from .captcha import async_ensure_view
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,6 +30,8 @@ PLATFORMS: list[Platform] = [
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up LiAuto CLI from a config entry."""
+    async_ensure_view(hass)
+
     client = LicliClient(hass, entry.data)
     coordinator = LicliDataUpdateCoordinator(hass, client, entry)
 

@@ -35,6 +35,8 @@ Configuration:
 - **Token JSON**: Find it in browser's F12 dev tools.
   <img width="700" alt="licli json token" src="https://github.com/user-attachments/assets/67f6dd3c-5da0-4740-857f-65f3084ebf32" />
 
+Alternatively pick **SMS verification code** and enter the phone number bound to the account. When upstream requires a CAPTCHA, Home Assistant serves the verification page itself (proxied to the integration's local listener), so no extra tunnel or port forwarding is needed.
+
 ### Mode 2: HTTP API
 
 Requires a running `licli serve` or [deploy using Docker](https://pypi.org/project/liauto/#user-content-docker-compose-deployment):
