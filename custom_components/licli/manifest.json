@@ -6,6 +6,6 @@
   "dependencies": [],
   "documentation": "https://github.com/licli/licli",
   "iot_class": "cloud_polling",
-  "requirements": ["aiohttp>=3.9", "liauto>=0.1.3b0"],
+  "requirements": ["aiohttp>=3.9", "liauto>=0.1.3b1"],
   "version": "0.1.0"
 }
