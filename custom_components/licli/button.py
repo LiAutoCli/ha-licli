@@ -35,8 +35,12 @@ async def async_setup_entry(
     entities: list[ButtonEntity] = []
     for vin, data in coordinator.data.items():
         vehicle = data.get("vehicle", {})
+        platform = data.get("platform")
         nickname = vehicle.get("vehicleInfo", {}).get("vehicleNickname", vin)
         for spec in BUTTON_SPECS:
+            required = spec.get("platform")
+            if required is not None and required != platform:
+                continue
             entities.append(LicliButton(coordinator, vin, nickname, spec))
     async_add_entities(entities)
 
@@ -74,3 +78,4 @@ class LicliButton(CoordinatorEntity[LicliDataUpdateCoordinator], ButtonEntity):
     async def async_press(self) -> None:
         """Handle button press."""
         await self.coordinator.client.control(self._vin, self._action)
+        await self.coordinator.async_request_refresh()

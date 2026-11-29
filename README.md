@@ -7,6 +7,7 @@ Home Assistant custom integration for LiAuto vehicles via [licli](https://pypi.o
 - Two connection modes: Local CLI (`uvx liauto`) or HTTP API (`licli serve`)
 - Vehicle status: battery, range, mileage, air conditioning, door state
 - Remote control: door lock, air conditioning, find car, wake up
+- Charging: live voltage/current/power/speed and start/stop on Li ONE
 - GPS tracking: live location
 - Multiple vehicles: every vehicle on the account is detected automatically
 
@@ -73,12 +74,19 @@ Entity IDs follow `sensor.{vin_prefix}_{vin_suffix}_{slug}`, for example
 | `sensor.*_outdoor_temp` | Outside temperature |
 | `sensor.*_air_quality` | Cabin air quality |
 | `sensor.*_charging_status` | Charging state |
+| `sensor.*_charge_voltage` | Charging voltage, V |
+| `sensor.*_charge_current` | Charging current, A |
+| `sensor.*_charge_power` | Charging power, kW |
+| `sensor.*_charge_speed` | Charge rate, km/h |
+| `sensor.*_charge_remaining` | Time until full, minutes |
 | `sensor.*_tire_*_pressure` | Tyre pressure (FL/FR/RL/RR), kPa |
 | `device_tracker.*_location` | GPS location |
 | `lock.*_door` | Door lock |
 | `climate.*_ac` | Air conditioning |
 | `button.*_find` | Flash lights and honk |
 | `button.*_wake` | Wake the vehicle |
+| `button.*_charge_start` | Start charging (Li ONE only) |
+| `button.*_charge_stop` | Stop charging (Li ONE only) |
 | `switch.*_trunk` | Trunk open/close |
 | `binary_sensor.*_online` | Online state |
 | `binary_sensor.*_door_*` | Door open state |

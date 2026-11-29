@@ -188,23 +188,22 @@ class LicliClient:
             data = await self._http_request("GET", "/vehicles")
         else:
             data = await self._cli_request(["vehicles"])
+        if fetch_error := data.get("fetch_error"):
+            _LOGGER.warning("Vehicle list served from cache (%s)", fetch_error)
         return data.get("vehicles", [])
 
     async def status(self, vin: str) -> dict[str, Any]:
-        """Get vehicle status."""
-        if self._mode == MODE_HTTP:
-            data = await self._http_request("GET", f"/vehicles/{vin}/status")
-        else:
-            data = await self._cli_request(["status", vin])
-        return data.get("state", {})
+        """Get the full status payload for one vehicle.
 
-    async def location(self, vin: str) -> dict[str, Any] | None:
-        """Get vehicle location."""
+        Returns the whole envelope (``state``, ``location`` and ``platform``),
+        so callers can use one request for all three instead of fetching the
+        same endpoint twice.
+        """
         if self._mode == MODE_HTTP:
             data = await self._http_request("GET", f"/vehicles/{vin}/status")
         else:
             data = await self._cli_request(["status", vin])
-        return data.get("location")
+        return data
 
     async def tire(self, vin: str) -> dict[str, Any]:
         """Get tyre pressures/temperatures (requires liauto>=0.1.1b3).
@@ -264,6 +263,8 @@ class LicliClient:
                 "ac_fast_cool": ["ac", "fast-cool"],
                 "ac_fast_heat": ["ac", "fast-heat"],
                 "trunk": ["trunk", "open" if kwargs.get("open") else "close"],
+                "charge_start": ["charge-start"],
+                "charge_stop": ["charge-stop"],
                 "result": ["result", str(kwargs.get("request_id", ""))],
             }
             sub = action_map.get(action, [action])

@@ -113,8 +113,24 @@ SENSOR_SPECS: tuple[dict, ...] = (
         "device_class": "enum",
         "unit": None,
         "state_class": None,
-        "options": ["charging", "connected", "disconnected", "fault", "full", "unknown"],
+        "options": [
+            "charging",
+            "connected",
+            "disconnected",
+            "finished",
+            "stopped",
+            "scheduled",
+            "warming",
+            "warmup",
+            "fault",
+            "unknown",
+        ],
     },
+    {"field": "chargeVoltage", "slug": "charge_voltage", "device_class": "voltage", "unit": "V", "state_class": "measurement"},
+    {"field": "chargeCurrent", "slug": "charge_current", "device_class": "current", "unit": "A", "state_class": "measurement"},
+    {"field": "chargePower", "slug": "charge_power", "device_class": "power", "unit": "kW", "state_class": "measurement"},
+    {"field": "chargeSpeed", "slug": "charge_speed", "device_class": None, "unit": "km/h", "state_class": "measurement"},
+    {"field": "chargeSurplusTime", "slug": "charge_remaining", "device_class": "duration", "unit": "min", "state_class": "measurement"},
 )
 
 # Per-door binary sensors.
@@ -149,10 +165,13 @@ IMAGE_SPECS: tuple[dict, ...] = (
     {"kind": "surround", "slug": "parking_surround"},
 )
 
-# Buttons.
+# Buttons. `platform` restricts an action to one vehicle platform (M = Li ONE,
+# X = L series); the entry is skipped for every other platform.
 BUTTON_SPECS: tuple[dict, ...] = (
     {"action": "find", "slug": "find"},
     {"action": "wake", "slug": "wake"},
+    {"action": "charge_start", "slug": "charge_start", "platform": "M"},
+    {"action": "charge_stop", "slug": "charge_stop", "platform": "M"},
 )
 
 LOCK_SLUG = "door"

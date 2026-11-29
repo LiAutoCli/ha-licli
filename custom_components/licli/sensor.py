@@ -10,7 +10,17 @@ from homeassistant.components.sensor import (
     SensorEntity,
     SensorStateClass,
 )
-from homeassistant.const import PERCENTAGE, UnitOfLength, UnitOfPressure, UnitOfTemperature
+from homeassistant.const import (
+    PERCENTAGE,
+    UnitOfElectricCurrent,
+    UnitOfElectricPotential,
+    UnitOfLength,
+    UnitOfPower,
+    UnitOfPressure,
+    UnitOfSpeed,
+    UnitOfTemperature,
+    UnitOfTime,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -33,12 +43,21 @@ _DEVICE_CLASSES = {
     "distance": SensorDeviceClass.DISTANCE,
     "temperature": SensorDeviceClass.TEMPERATURE,
     "enum": SensorDeviceClass.ENUM,
+    "voltage": SensorDeviceClass.VOLTAGE,
+    "current": SensorDeviceClass.CURRENT,
+    "power": SensorDeviceClass.POWER,
+    "duration": SensorDeviceClass.DURATION,
 }
 
 _UNITS = {
     "%": PERCENTAGE,
     "km": UnitOfLength.KILOMETERS,
     "°C": UnitOfTemperature.CELSIUS,
+    "V": UnitOfElectricPotential.VOLT,
+    "A": UnitOfElectricCurrent.AMPERE,
+    "kW": UnitOfPower.KILO_WATT,
+    "km/h": UnitOfSpeed.KILOMETERS_PER_HOUR,
+    "min": UnitOfTime.MINUTES,
 }
 
 _STATE_CLASSES = {
@@ -127,7 +146,14 @@ class LicliSensor(CoordinatorEntity[LicliDataUpdateCoordinator], SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return extra attributes."""
-        return {ATTR_VIN: self._vin}
+        attrs = {ATTR_VIN: self._vin}
+        if self._slug == "charging_status":
+            status = self.coordinator.data.get(self._vin, {}).get("status", {})
+            if (code := status.get("chargingStatusCode")) is not None:
+                attrs["charging_status_code"] = code
+            if connector := status.get("connectorState"):
+                attrs["connector"] = connector
+        return attrs
 
 
 class LicliTireSensor(CoordinatorEntity[LicliDataUpdateCoordinator], SensorEntity):

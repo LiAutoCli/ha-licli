@@ -29,17 +29,17 @@ from .client import LicliClient, LicliError
 _LOGGER = logging.getLogger(__name__)
 
 
-def _fail_on_expired_credential(err: LicliError) -> None:
-    """Turn an expired login credential into a reauth request.
+def _fail_on_unusable_credential(err: LicliError) -> None:
+    """Turn an unusable login credential into a reauth request.
 
     ``liauto`` keeps serving ``vehicles`` from its local cache, so only the
-    real-time calls (status/tire/photos) reveal that the token has expired.
+    real-time calls (status/tire/photos) reveal that the credential is gone.
     Without this, HA would keep every entity ``unknown`` forever instead of
     offering a re-authorization flow.
     """
-    if getattr(err, "code", None) == "cred_expired":
+    if getattr(err, "code", None) in ("cred_expired", "cred_not_found", "config_corrupt"):
         raise ConfigEntryAuthFailed(
-            "LiAuto login credential expired, re-authorization required"
+            "LiAuto login credential is unusable, re-authorization required"
         ) from err
 
 
@@ -89,7 +89,7 @@ class LicliDataUpdateCoordinator(DataUpdateCoordinator[dict[str, dict]]):
         try:
             vehicles = await self.client.vehicles()
         except LicliError as err:
-            _fail_on_expired_credential(err)
+            _fail_on_unusable_credential(err)
             raise UpdateFailed(f"Failed to list vehicles: {err}") from err
 
         data: dict[str, dict] = {}
@@ -99,24 +99,27 @@ class LicliDataUpdateCoordinator(DataUpdateCoordinator[dict[str, dict]]):
                 "vehicle": v,
                 "status": {},
                 "location": None,
+                "platform": None,
                 "tire": {},
                 "photos": {},
             }
             try:
-                entry_data["status"] = await self.client.status(vin)
-                entry_data["location"] = await self.client.location(vin)
+                payload = await self.client.status(vin)
+                entry_data["status"] = payload.get("state") or {}
+                entry_data["location"] = payload.get("location")
+                entry_data["platform"] = payload.get("platform")
             except LicliError as err:
-                _fail_on_expired_credential(err)
+                _fail_on_unusable_credential(err)
                 _LOGGER.warning("Failed to fetch status for %s: %s", vin, err)
             try:
                 entry_data["tire"] = await self.client.tire(vin)
             except LicliError as err:
-                _fail_on_expired_credential(err)
+                _fail_on_unusable_credential(err)
                 _LOGGER.warning("Failed to fetch tire for %s: %s", vin, err)
             try:
                 entry_data["photos"] = await self.client.photos(vin)
             except LicliError as err:
-                _fail_on_expired_credential(err)
+                _fail_on_unusable_credential(err)
                 _LOGGER.warning("Failed to fetch photos for %s: %s", vin, err)
             data[vin] = entry_data
             self._async_track_lock_state(vin, entry_data["status"])

@@ -50,10 +50,29 @@
           "charging": "Charging",
           "connected": "Connected",
           "disconnected": "Disconnected",
+          "finished": "Finished",
+          "stopped": "Stopped",
+          "scheduled": "Scheduled",
+          "warming": "Battery warming",
+          "warmup": "Battery preheating",
           "fault": "Fault",
-          "full": "Full",
           "unknown": "Unknown"
         }
+      },
+      "charge_voltage": {
+        "name": "Charging voltage"
+      },
+      "charge_current": {
+        "name": "Charging current"
+      },
+      "charge_power": {
+        "name": "Charging power"
+      },
+      "charge_speed": {
+        "name": "Charging speed"
+      },
+      "charge_remaining": {
+        "name": "Time to full"
       }
     },
     "binary_sensor": {
@@ -97,6 +116,12 @@
       },
       "wake": {
         "name": "Wake up"
+      },
+      "charge_start": {
+        "name": "Start charging"
+      },
+      "charge_stop": {
+        "name": "Stop charging"
       }
     },
     "switch": {

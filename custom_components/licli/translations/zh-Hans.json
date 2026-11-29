@@ -50,10 +50,29 @@
           "charging": "充电中",
           "connected": "已连接",
           "disconnected": "未连接",
+          "finished": "充电完成",
+          "stopped": "已停止",
+          "scheduled": "预约充电",
+          "warming": "电池保温",
+          "warmup": "电池预热",
           "fault": "故障",
-          "full": "已充满",
           "unknown": "未知"
         }
+      },
+      "charge_voltage": {
+        "name": "充电电压"
+      },
+      "charge_current": {
+        "name": "充电电流"
+      },
+      "charge_power": {
+        "name": "充电功率"
+      },
+      "charge_speed": {
+        "name": "充电速度"
+      },
+      "charge_remaining": {
+        "name": "预计充满时间"
       }
     },
     "binary_sensor": {
@@ -97,6 +116,12 @@
       },
       "wake": {
         "name": "唤醒"
+      },
+      "charge_start": {
+        "name": "开始充电"
+      },
+      "charge_stop": {
+        "name": "停止充电"
       }
     },
     "switch": {

@@ -50,10 +50,29 @@
           "charging": "Заряжается",
           "connected": "Подключено",
           "disconnected": "Не подключено",
+          "finished": "Зарядка завершена",
+          "stopped": "Остановлено",
+          "scheduled": "Запланировано",
+          "warming": "Сохранение тепла батареи",
+          "warmup": "Предварительный прогрев батареи",
           "fault": "Ошибка",
-          "full": "Полностью заряжено",
           "unknown": "Неизвестно"
         }
+      },
+      "charge_voltage": {
+        "name": "Напряжение зарядки"
+      },
+      "charge_current": {
+        "name": "Ток зарядки"
+      },
+      "charge_power": {
+        "name": "Мощность зарядки"
+      },
+      "charge_speed": {
+        "name": "Скорость зарядки"
+      },
+      "charge_remaining": {
+        "name": "До полной зарядки"
       }
     },
     "binary_sensor": {
@@ -97,6 +116,12 @@
       },
       "wake": {
         "name": "Разбудить"
+      },
+      "charge_start": {
+        "name": "Начать зарядку"
+      },
+      "charge_stop": {
+        "name": "Остановить зарядку"
       }
     },
     "switch": {
